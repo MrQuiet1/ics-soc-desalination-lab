@@ -152,5 +152,4 @@ docker compose up -d simulation plc hmi ews router
 ## Acknowledgements
 
 - GRFICSv3 by Fortiphyd Logic, the open-source lab this project runs on.
-- Our CECY412 instructor, for the project and for permission to share it.
-- An AI assistant (Claude) was used to help understand concepts and organise the write-up. All lab work and results are the team's own.
+- An AI assistant (Claude) was used to help organise the write-up. All lab work and results are the team's own.
