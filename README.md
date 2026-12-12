@@ -87,7 +87,7 @@ The SIEM flagged the HMI looking up an unknown external domain about once a minu
 | Firewall before | Firewall after |
 |---|---|
 | ![Allow-all rule](screenshots/01-firewall-before.jpg) | ![Least-privilege rules](screenshots/01-firewall-after.jpg) |
-| **Router IDS: no alert for an EWS → PLC write** | **Zeek + Wazuh: the same write detected** |
+| **Router IDS: no new alert after an EWS → PLC write** | **Zeek + Wazuh: the repeated EWS → PLC write detected (rule 100105)** |
 | ![No Suricata alert](screenshots/07-ids-blind-spot-no-alert.jpg) | ![Zeek rule 100105](screenshots/06-zeek-100105-blind-spot.jpg) |
 | **Incident 3: PLC upload, compile and start in Wazuh** | **Incident 4: rogue device and Suricata alerts in Wazuh** |
 | ![Wazuh 100111-100113](screenshots/05-wazuh-scenario3-plc-upload.jpg) | ![Wazuh 100221 and 86601](screenshots/08-wazuh-rogue-device.jpg) |
