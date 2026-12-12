@@ -1,0 +1,24 @@
+# Custom Suricata rules for Modbus/TCP, GC Desalination Plant lab (GRFICSv3)
+# HMI = 192.168.90.107 (the only legitimate Modbus client), PLC = 192.168.95.2:502
+# The function code is matched by byte offset: in Modbus/TCP it is byte 8 of the ADU
+# (offset 7: [txn(2)][proto=0000(2)][len(2)][unit(1)][func(1)]).
+# sids 1000001-1000007 loaded 3 Dec 2026; sids 1000008-1000009 added 5 Dec 2026.
+
+# --- Rule 1: Modbus WRITE (FC6/FC16) to the PLC from any non-HMI host (high priority) ---
+alert tcp !192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM Unauthorised Modbus Write to PLC (FC6) from non-HMI host"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|06|"; offset:7; depth:1; classtype:attempted-admin; sid:1000001; rev:1;)
+alert tcp !192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM Unauthorised Modbus Write to PLC (FC16) from non-HMI host"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|10|"; offset:7; depth:1; classtype:attempted-admin; sid:1000002; rev:1;)
+
+# --- Rule 2: any non-HMI host opening a connection to PLC port 502 (rogue device / scanner) ---
+alert tcp !192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM Non-HMI source contacted PLC Modbus port 502"; flow:to_server; flags:S; classtype:attempted-recon; sid:1000003; rev:1;)
+
+# --- Rule 3: diagnostic / exception abuse ---
+alert tcp any any -> 192.168.95.2 502 (msg:"ICS CUSTOM Modbus diagnostic function (FC8) to PLC"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|08|"; offset:7; depth:1; classtype:attempted-dos; sid:1000004; rev:1;)
+alert tcp 192.168.95.2 502 -> any any (msg:"ICS CUSTOM Modbus exception response from PLC (possible abuse/scan)"; flow:established,to_client; byte_test:1,&,0x80,7; threshold:type threshold, track by_src, count 5, seconds 10; classtype:bad-unknown; sid:1000005; rev:1;)
+
+# --- Rule 4: register write from the HMI = change event (low priority; check against the change log) ---
+alert tcp 192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM HMI Modbus write (FC6) - check against change window"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|06|"; offset:7; depth:1; classtype:policy-violation; priority:3; sid:1000006; rev:1;)
+alert tcp 192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM HMI Modbus write (FC16) - check against change window"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|10|"; offset:7; depth:1; classtype:policy-violation; priority:3; sid:1000007; rev:1;)
+
+# --- Rule 5: coil write from the HMI = not in the baseline (medium priority; coil 0 is the PLC's manual_mode flag) ---
+alert tcp 192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM HMI coil write (FC5) - not in baseline, check manual mode"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|05|"; offset:7; depth:1; classtype:policy-violation; priority:2; sid:1000008; rev:1;)
+alert tcp 192.168.90.107 any -> 192.168.95.2 502 (msg:"ICS CUSTOM HMI coil write (FC15) - not in baseline, check manual mode"; flow:established,to_server; content:"|00 00|"; offset:2; depth:2; content:"|0F|"; offset:7; depth:1; classtype:policy-violation; priority:2; sid:1000009; rev:1;)
